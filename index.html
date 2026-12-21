@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>VikasJan | Citizen Grievance Portal</title>
+  <link rel="stylesheet" href="vikasJan.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="seal">⚖</div>
+      <div>
+        <strong>VikasJan</strong>
+        <small>Citizen Grievance &amp; Resolution Portal</small>
+      </div>
+    </div>
+    <nav aria-label="Main navigation">
+      <button class="active" type="button" data-page="home">Home</button>
+      <button type="button" data-page="report">Report an Issue</button>
+      <button type="button" data-page="complaints">All Complaints</button>
+      <button type="button" data-page="track">Track Complaint</button>
+      <button type="button" data-page="account" id="navAccount" hidden>My Account</button>
+      <button type="button" id="navSignOut" class="nav-auth" hidden>Sign out</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home" class="page active">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">A smarter way to be heard</div>
+          <h1>Your city. Your voice. Our responsibility.</h1>
+          <p>Report civic issues, share their location and follow progress from submission to resolution — all in one place.</p>
+          <div class="actions">
+            <button class="btn" type="button" onclick="showPage('report')">＋ Report a problem</button>
+            <button class="btn secondary" type="button" onclick="showPage('track')">Track a complaint</button>
+          </div>
+        </div>
+        <div class="hero-mark">🏙️</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <small>Total complaints</small>
+          <strong id="totalCount">128</strong>
+        </div>
+        <div class="stat">
+          <small>Under review</small>
+          <strong id="pendingCount">42</strong>
+        </div>
+        <div class="stat">
+          <small>In progress</small>
+          <strong id="progressCount">31</strong>
+        </div>
+        <div class="stat">
+          <small>Resolved</small>
+          <strong id="resolvedCount">55</strong>
+        </div>
+      </div>
+
+      <div class="layout">
+        <div class="panel">
+          <h2>Report a civic issue</h2>
+          <p class="sub">Submit a complaint in a few simple steps.</p>
+          <div class="quick">
+            <div class="quickitem">
+              <div class="bubble">🛣️</div>
+              <div>
+                <b>Roads &amp; potholes</b>
+                <small>Damaged roads, potholes and unsafe streets</small>
+              </div>
+            </div>
+            <div class="quickitem">
+              <div class="bubble">💧</div>
+              <div>
+                <b>Water &amp; drainage</b>
+                <small>Water supply, leakage and blocked drains</small>
+              </div>
+            </div>
+            <div class="quickitem">
+              <div class="bubble">🗑️</div>
+              <div>
+                <b>Sanitation &amp; waste</b>
+                <small>Garbage collection and cleanliness</small>
+              </div>
+            </div>
+            <div class="quickitem">
+              <div class="bubble">💡</div>
+              <div>
+                <b>Streetlights &amp; public assets</b>
+                <small>Broken lights and damaged public property</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>How VikasJan works</h2>
+          <p class="sub">A transparent complaint journey.</p>
+          <div class="quick">
+            <div class="quickitem">
+              <div class="bubble">📸</div>
+              <div>
+                <b>1. Report</b>
+                <small>Describe the issue and attach evidence.</small>
+              </div>
+            </div>
+            <div class="quickitem">
+              <div class="bubble">📍</div>
+              <div>
+                <b>2. Locate</b>
+                <small>Share the affected location.</small>
+              </div>
+            </div>
+            <div class="quickitem">
+              <div class="bubble">🧑‍💼</div>
+              <div>
+                <b>3. Assign</b>
+                <small>Route it to the responsible team.</small>
+              </div>
+            </div>
+            <div class="quickitem">
+              <div class="bubble">✅</div>
+              <div>
+                <b>4. Resolve</b>
+                <small>Follow updates and give feedback.</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="features">
+        <div class="feature">
+          <div class="bubble">🗺️</div>
+          <h3>Location-based reporting</h3>
+          <p>Attach an address or GPS coordinates to help teams find the issue.</p>
+        </div>
+        <div class="feature">
+          <div class="bubble">🔔</div>
+          <h3>Status updates</h3>
+          <p>Follow complaint progress using a unique tracking ID.</p>
+        </div>
+        <div class="feature">
+          <div class="bubble">📊</div>
+          <h3>Transparent administration</h3>
+          <p>Give officials a central view of issues and resolution trends.</p>
+        </div>
+      </div>
+
+      <div class="notice" id="supabaseNotice" hidden>
+        <b>Supabase is not configured.</b> Add your Supabase project URL and public anon key to <code>supabase-config.js</code> to enable complaint submission, tracking and live totals.
+      </div>
+     
+    </section>
+
+    <section id="report" class="page">
+      <div class="panel">
+        <div class="eyebrow">Citizen services / New complaint</div>
+        <h2 style="font-size: 25px; margin-top: 7px;">Report a public issue</h2>
+        <p class="sub">Please provide accurate details so the concerned team can understand the issue.</p>
+
+        <form id="complaintForm">
+          <div class="formgrid">
+            <div class="field">
+              <label for="name">Your name *</label>
+              <input id="name" required placeholder="Enter your name" />
+            </div>
+
+            <div class="field">
+              <label for="phone">Mobile number *</label>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <input id="phone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" style="flex: 1;" />
+                <button type="button" class="btn secondary" id="sendOtpBtn">Send OTP</button>
+              </div>
+              <div id="otpVerifyRow" style="display: none; gap: 8px; align-items: center; margin-top: 8px;">
+                <input id="phoneOtp" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" style="flex: 1;" />
+                <button type="button" class="btn" id="verifyOtpBtn">Verify</button>
+              </div>
+              <span class="hint" id="phoneVerifyStatus">Mobile number must be verified before submitting a complaint.</span>
+            </div>
+
+            <div class="field">
+              <label for="category">Issue category *</label>
+              <select id="category" required>
+                <option value="">Select category</option>
+                <option>Roads &amp; potholes</option>
+                <option>Water supply</option>
+                <option>Drainage &amp; sewage</option>
+                <option>Garbage &amp; sanitation</option>
+                <option>Streetlights</option>
+                <option>Public property</option>
+                <option>Other</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="area">Area / locality *</label>
+              <input id="area" required placeholder="e.g. Ward, village or locality" />
+            </div>
+
+            <div class="field full">
+              <label for="address">Issue location / landmark *</label>
+              <input id="address" required placeholder="Street, landmark or nearby location" />
+            </div>
+
+            <div class="field full">
+              <label for="description">Describe the problem *</label>
+              <textarea id="description" required minlength="15" placeholder="Explain what happened, how long it has existed and why it needs attention..."></textarea>
+            </div>
+
+            <div class="field">
+              <label for="photo">Upload photo *</label>
+              <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+              <span class="hint">Required. JPEG, PNG or WebP images up to 5 MB are stored in Supabase.</span>
+            </div>
+
+            <div class="field">
+              <label for="severity">Issue severity</label>
+              <select id="severity">
+                <option>Normal</option>
+                <option>Urgent</option>
+                <option>Critical</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <button type="button" class="btn secondary" id="gpsBtn">📍 Use my current location</button>
+              <span class="hint" id="gpsStatus">Location access is required to submit a complaint. It is captured automatically when you select or take a photo.</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="submit">Submit complaint</button>
+            <button class="btn secondary" type="reset">Clear form</button>
+          </div>
+        </form>
+
+        <div id="submitResult"></div>
+      </div>
+    </section>
+
+    <section id="complaints" class="page">
+      <div class="panel">
+        <div class="adminbar">
+          <div>
+            <div class="eyebrow">Public dashboard / Live progress</div>
+            <h2 style="font-size: 25px; margin: 7px 0 4px;">All reported complaints</h2>
+            <p id="publicComplaintsMessage" class="sub" style="margin: 0;" role="status" aria-live="polite">See each reported issue and how much work the government has completed.</p>
+          </div>
+          <div class="actions" style="margin-top: 0;">
+            <button class="btn secondary" id="publicComplaintsRefresh" type="button">↻ Refresh</button>
+          </div>
+        </div>
+
+        <div id="publicComplaintsList" class="result"></div>
+        <div id="publicComplaintsEmpty" class="empty" style="display: none;">No complaints have been reported yet.</div>
+      </div>
+    </section>
+
+    <section id="track" class="page">
+      <div class="panel">
+        <div class="eyebrow">Citizen services / Tracking</div>
+        <h2 style="font-size: 25px; margin-top: 7px;">Track your complaint</h2>
+        <p class="sub">Enter the complaint ID generated when you submitted your report.</p>
+
+        <div class="trackbox">
+          <input id="trackId" placeholder="Example: JS-2026-0123456789ABCDEF0123456789ABCDEF" />
+          <button class="btn" id="trackBtn" type="button">Track status</button>
+        </div>
+
+        <div id="trackResult" class="result"></div>
+        <div class="notice">Enter the tracking ID you received after submitting a complaint.</div>
+      </div>
+    </section>
+
+    <section id="login" class="page">
+      <div class="panel auth-panel">
+        <div class="eyebrow">Account access</div>
+        <h2 style="font-size: 25px; margin-top: 7px;">Sign in to VikasJan</h2>
+        <p class="sub">Sign in to access your citizen account.</p>
+
+        <div class="notice" id="authRedirectNotice" hidden></div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Authentication options">
+          <button type="button" class="auth-tab active" role="tab" aria-selected="true" data-auth-tab="signin">Sign in</button>
+          <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="signup">Create account</button>
+          <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="forgot">Reset password</button>
+        </div>
+
+        <p id="authMessage" class="sub auth-message" role="status" aria-live="polite"></p>
+
+        <form id="signInForm" class="formgrid">
+          <div class="field full">
+            <label for="signInEmail">Email address *</label>
+            <input id="signInEmail" type="email" autocomplete="username" required placeholder="you@example.com" />
+          </div>
+          <div class="field full">
+            <label for="signInPassword">Password *</label>
+            <input id="signInPassword" type="password" autocomplete="current-password" required placeholder="Enter your password" />
+          </div>
+          <div class="field full">
+            <button class="btn" type="submit" id="signInSubmit">Sign in</button>
+          </div>
+        </form>
+
+        <form id="signUpForm" class="formgrid" hidden>
+          <div class="field full">
+            <label for="signUpEmail">Email address *</label>
+            <input id="signUpEmail" type="email" autocomplete="username" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="signUpPassword">Password *</label>
+            <input id="signUpPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minimum 8 characters" />
+          </div>
+          <div class="field">
+            <label for="signUpPasswordConfirm">Confirm password *</label>
+            <input id="signUpPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Re-enter password" />
+          </div>
+          <div class="field full">
+            <span class="hint">We will send a confirmation link to your email if email confirmation is enabled in Supabase Auth.</span>
+          </div>
+          <div class="field full">
+            <button class="btn" type="submit" id="signUpSubmit">Create account</button>
+          </div>
+        </form>
+
+        <form id="forgotPasswordForm" class="formgrid" hidden>
+          <div class="field full">
+            <label for="forgotEmail">Account email *</label>
+            <input id="forgotEmail" type="email" autocomplete="username" required placeholder="you@example.com" />
+            <span class="hint">We will email you a password recovery link.</span>
+          </div>
+          <div class="field full">
+            <button class="btn" type="submit" id="forgotSubmit">Send reset link</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="reset-password" class="page">
+      <div class="panel auth-panel">
+        <div class="eyebrow">Account recovery</div>
+        <h2 style="font-size: 25px; margin-top: 7px;">Set a new password</h2>
+        <p class="sub">Choose a strong password (at least 8 characters) for your Supabase account.</p>
+
+        <p id="resetPasswordMessage" class="sub auth-message" role="status" aria-live="polite"></p>
+
+        <form id="resetPasswordForm" class="formgrid">
+          <div class="field full">
+            <label for="newPassword">New password *</label>
+            <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minimum 8 characters" />
+          </div>
+          <div class="field full">
+            <label for="newPasswordConfirm">Confirm new password *</label>
+            <input id="newPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Re-enter new password" />
+          </div>
+          <div class="field full">
+            <div class="actions" style="margin-top: 0;">
+              <button class="btn" type="submit" id="resetPasswordSubmit">Update password</button>
+              <button class="btn secondary" type="button" onclick="showPage('login')">Back to sign in</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="account" class="page">
+      <div class="panel">
+        <div class="adminbar">
+          <div>
+            <div class="eyebrow">Protected route / Account</div>
+            <h2 style="font-size: 25px; margin: 7px 0 4px;">My account</h2>
+            <p class="sub" style="margin: 0;">Signed-in citizen profile and complaint history.</p>
+          </div>
+          <div class="actions" style="margin-top: 0;">
+            <button class="btn secondary" id="accountSignOut" type="button" hidden>Sign out</button>
+          </div>
+        </div>
+
+        <div id="accountGuard" class="empty">Verifying your session...</div>
+
+        <div id="accountContent" hidden>
+          <div class="account-grid">
+            <div class="stat">
+              <small>Signed in as</small>
+              <strong id="accountEmail" class="account-value">—</strong>
+            </div>
+            <div class="stat">
+              <small>Access role</small>
+              <div><span id="accountRoleBadge" class="pill review" style="margin-top: 10px;">Citizen</span></div>
+            </div>
+            <div class="stat">
+              <small>Email verification</small>
+              <strong id="accountVerified" class="account-value">—</strong>
+            </div>
+            <div class="stat">
+              <small>User ID</small>
+              <strong id="accountUserId" class="account-value mono">—</strong>
+            </div>
+          </div>
+
+          <div class="adminbar" style="margin-top: 22px;">
+            <div>
+              <h2 style="margin-bottom: 3px;">My submitted complaints</h2>
+              <p id="accountComplaintsMessage" class="sub" style="margin: 0;" role="status" aria-live="polite"></p>
+            </div>
+            <button class="btn secondary" id="accountRefresh" type="button">↻ Refresh</button>
+          </div>
+
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Complaint ID</th>
+                  <th>Category</th>
+                  <th>Area</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Submitted</th>
+                </tr>
+              </thead>
+              <tbody id="accountRows"></tbody>
+            </table>
+          </div>
+          <div id="accountEmpty" class="empty" style="display: none;">No complaints linked to this account yet.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>VikasJan • Student project prototype • Not an official government portal</footer>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+  <script src="supabase-config.js"></script>
+  <script src="vikasJan.js?v=9"></script>
+</body>
+</html>
