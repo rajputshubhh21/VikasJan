@@ -21,6 +21,7 @@
       <button type="button" data-page="report">Report an Issue</button>
       <button type="button" data-page="complaints">All Complaints</button>
       <button type="button" data-page="track">Track Complaint</button>
+      <button type="button" id="navVoiceBtn" class="nav-voice" aria-label="Open Voice Assistant">🎤 Voice</button>
       <button type="button" data-page="account" id="navAccount" hidden>My Account</button>
       <button type="button" id="navSignOut" class="nav-auth" hidden>Sign out</button>
     </nav>
@@ -28,14 +29,21 @@
 
   <main>
     <section id="home" class="page active">
-      <div class="hero">
+        <div class="hero">
         <div>
-          <div class="eyebrow">A smarter way to be heard</div>
+          <div class="eyebrow">Hackathon Prayas 2026 • Civic-Tech Prototype</div>
           <h1>Your city. Your voice. Our responsibility.</h1>
           <p>Report civic issues, share their location and follow progress from submission to resolution — all in one place.</p>
+          <div class="hero-badges">
+            <span class="hero-badge">🎤 Bilingual Voice</span>
+            <span class="hero-badge">✨ AI Smart Triage</span>
+            <span class="hero-badge">🔍 On-Device OCR</span>
+            <span class="hero-badge">🛡️ RLS &amp; Consent</span>
+          </div>
           <div class="actions">
             <button class="btn" type="button" onclick="showPage('report')">＋ Report a problem</button>
             <button class="btn secondary" type="button" onclick="showPage('track')">Track a complaint</button>
+            <button class="btn secondary" type="button" id="readStatsBtn">🔊 Read summary</button>
           </div>
         </div>
         <div class="hero-mark">🏙️</div>
@@ -207,14 +215,35 @@
             </div>
 
             <div class="field full">
-              <label for="description">Describe the problem *</label>
+              <div class="label-row">
+                <label for="description">Describe the problem *</label>
+                <button type="button" class="btn-inline" id="dictateDescBtn">🎤 Dictate</button>
+              </div>
               <textarea id="description" required minlength="15" placeholder="Explain what happened, how long it has existed and why it needs attention..."></textarea>
+              <div id="aiTriageBox" class="smart-box ai-box" hidden aria-live="polite">
+                <div class="smart-box-header">
+                  <strong>✨ AI Smart Triage</strong>
+                  <button type="button" class="btn-inline" id="applyAiBtn" hidden>Apply suggestions</button>
+                </div>
+                <div id="aiTriageContent" class="smart-box-body"></div>
+              </div>
             </div>
 
             <div class="field">
               <label for="photo">Upload photo *</label>
               <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
-              <span class="hint">Required. JPEG, PNG or WebP images up to 5 MB are stored in Supabase.</span>
+              <span class="hint">Required. JPEG, PNG or WebP images up to 5 MB. On-device OCR scans signs &amp; text privately.</span>
+              <div id="ocrResultBox" class="smart-box ocr-box" hidden aria-live="polite">
+                <div class="smart-box-header">
+                  <strong>🔍 In-Browser OCR</strong>
+                </div>
+                <small id="ocrStatus" class="hint"></small>
+                <textarea id="ocrExtractedText" rows="3" readonly placeholder="Extracted text will appear here..."></textarea>
+                <div id="ocrActions" class="actions" style="margin-top: 8px;" hidden>
+                  <button type="button" class="btn-inline" id="ocrAppendBtn">Append to description</button>
+                  <button type="button" class="btn-inline" id="ocrUseAddressBtn">Use as landmark</button>
+                </div>
+              </div>
             </div>
 
             <div class="field">
@@ -229,6 +258,13 @@
             <div class="field full">
               <button type="button" class="btn secondary" id="gpsBtn">📍 Use my current location</button>
               <span class="hint" id="gpsStatus">Location access is required to submit a complaint. It is captured automatically when you select or take a photo.</span>
+            </div>
+
+            <div class="field full">
+              <label class="consent-row" for="privacyConsent">
+                <input type="checkbox" id="privacyConsent" required />
+                <span>I consent to VikasJan processing my complaint details, uploaded photo, phone number, and location strictly for civic issue resolution. OCR runs privately on my device. <button type="button" class="link-btn" id="openSecurityBtn">View Security &amp; Privacy</button></span>
+              </label>
             </div>
           </div>
 
@@ -269,6 +305,7 @@
         <div class="trackbox">
           <input id="trackId" placeholder="Example: JS-2026-0123456789ABCDEF0123456789ABCDEF" />
           <button class="btn" id="trackBtn" type="button">Track status</button>
+          <button class="btn secondary" id="readTrackBtn" type="button" aria-label="Read complaint status aloud">🔊 Read</button>
         </div>
 
         <div id="trackResult" class="result"></div>
@@ -432,11 +469,70 @@
 
   </main>
 
-  <footer>VikasJan • Student project prototype • Not an official government portal</footer>
+  <footer>
+    VikasJan • Student project prototype • Not an official government portal •
+    <button type="button" class="link-btn" id="footerSecurityLink">Security &amp; Privacy</button>
+  </footer>
   <div class="toast" id="toast"></div>
+
+  <button type="button" id="voiceFab" class="voice-fab" aria-label="Open Voice Assistant" title="Voice Assistant">🎤</button>
+  <aside id="voiceDrawer" class="voice-drawer" hidden aria-label="Voice Assistant">
+    <div class="voice-drawer-header">
+      <strong>🎙️ VikasJan Voice Assistant</strong>
+      <button type="button" id="voiceDrawerClose" aria-label="Close Voice Assistant">×</button>
+    </div>
+    <p id="voiceStatusText" class="hint" role="status" aria-live="polite">Ready. Tap Start listening and speak a command or issue.</p>
+    <div id="voiceTranscript" class="voice-transcript">Say “Report a pothole”, “Track complaint”, or “Read stats”.</div>
+    <div class="voice-chips" aria-label="Quick voice commands">
+      <button type="button" class="voice-chip" data-voice-cmd="Report a pothole">Report pothole</button>
+      <button type="button" class="voice-chip" data-voice-cmd="All complaints">All complaints</button>
+      <button type="button" class="voice-chip" data-voice-cmd="Track complaint">Track complaint</button>
+      <button type="button" class="voice-chip" data-voice-cmd="Read stats">Read stats</button>
+      <button type="button" class="voice-chip" data-voice-cmd="Security">Security</button>
+    </div>
+    <div class="voice-controls">
+      <select id="voiceLangSelect" aria-label="Voice language">
+        <option value="en-IN">English (India)</option>
+        <option value="hi-IN">हिन्दी (Hindi)</option>
+      </select>
+      <label class="voice-tts-label">
+        <input type="checkbox" id="voiceTtsToggle" checked />
+        Voice replies
+      </label>
+    </div>
+    <button type="button" id="voiceToggleBtn" class="btn" style="width: 100%;">🎤 Start listening</button>
+  </aside>
+
+  <dialog id="securityDialog" class="photo-viewer" aria-labelledby="securityDialogTitle">
+    <div class="photo-viewer-content security-modal">
+      <div class="photo-viewer-header">
+        <h2 id="securityDialogTitle">🛡️ Security &amp; Data Privacy</h2>
+        <button type="button" id="securityDialogClose" aria-label="Close">×</button>
+      </div>
+      <ul class="security-list">
+        <li><b>Authentication &amp; RLS:</b> Supabase Auth with Row Level Security (RLS) restricts private citizen records and audit logs.</li>
+        <li><b>No Exposed Secret Keys:</b> Only the public <code>anon</code> key is used in the browser; no AI or <code>service_role</code> keys are exposed.</li>
+        <li><b>Privacy-First OCR:</b> Photo text extraction (Tesseract.js) runs 100% locally in your browser.</li>
+        <li><b>Explicit Consent:</b> Citizens must agree before submitting personal data, photos, or GPS coordinates.</li>
+        <li><b>XSS &amp; Upload Protection:</b> All user text is HTML-escaped; uploads are restricted to JPEG/PNG/WebP up to 5 MB in a private bucket.</li>
+        <li><b>Anti-Spam &amp; Encryption:</b> Database rate-limiting triggers (max 5 reports / 10 min) and HTTPS transport encryption.</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <dialog id="photoViewer" class="photo-viewer" aria-labelledby="photoViewerTitle">
+    <div class="photo-viewer-content">
+      <div class="photo-viewer-header">
+        <h2 id="photoViewerTitle">Government work update photo</h2>
+        <button type="button" id="photoViewerClose" aria-label="Close photo">×</button>
+      </div>
+      <img id="photoViewerImage" alt="Enlarged government work update" />
+    </div>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script src="supabase-config.js"></script>
-  <script src="vikasJan.js?v=9"></script>
+  <script src="vikasJan.js?v=10"></script>
+  <script src="vikasJan-features.js?v=1"></script>
 </body>
 </html>
