@@ -5,12 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <title>VikasJan | Citizen Grievance Portal</title>
-  <link rel="stylesheet" href="vikasJan.css" />
+  <link rel="icon" type="image/jpeg" href="assets/vikasjan-mark.jpg" />
+  <link rel="preload" as="image" href="assets/vikasjan-mark.jpg" fetchpriority="high" />
+  <link rel="stylesheet" href="vikasJan.css?v=2" />
 </head>
 <body>
+  <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-backdrop" aria-hidden="true"></div>
+    <div class="loading-scene">
+      <div class="loading-orbit" aria-hidden="true"></div>
+      <img id="loadingLogo" class="loading-logo" src="assets/vikasjan-mark.jpg" alt="" />
+    </div>
+    <div class="loading-copy">
+      <strong>VikasJan Citizen Portal</strong>
+      <span class="loading-tagline">Citizen Watch · Public Works Reporting</span>
+      <div class="loading-progress" aria-hidden="true"><span></span></div>
+      <span class="loading-label">Preparing the citizen portal...</span>
+    </div>
+  </div>
   <header>
     <div class="brand">
-      <div class="seal">⚖</div>
+      <img class="brand-logo" src="assets/vikasjan-mark.jpg" alt="" />
       <div>
         <strong>VikasJan</strong>
         <small>Citizen Grievance &amp; Resolution Portal</small>
@@ -24,6 +39,13 @@
       <button type="button" id="navVoiceBtn" class="nav-voice" aria-label="Open Voice Assistant">🎤 Voice</button>
       <button type="button" data-page="account" id="navAccount" hidden>My Account</button>
       <button type="button" id="navSignOut" class="nav-auth" hidden>Sign out</button>
+      <button type="button" id="languageToggle" class="language-toggle" role="switch" aria-checked="false" aria-label="Switch language">
+        <span class="language-option language-option-en active">EN</span>
+        <span class="language-toggle-track" aria-hidden="true">
+          <span class="language-toggle-thumb"></span>
+        </span>
+        <span class="language-option language-option-hi">हि</span>
+      </button>
     </nav>
   </header>
 
@@ -31,7 +53,6 @@
     <section id="home" class="page active">
         <div class="hero">
         <div>
-          <div class="eyebrow">Hackathon Prayas 2026 • Civic-Tech Prototype</div>
           <h1>Your city. Your voice. Our responsibility.</h1>
           <p>Report civic issues, share their location and follow progress from submission to resolution — all in one place.</p>
           <div class="hero-badges">
@@ -532,7 +553,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script src="supabase-config.js"></script>
-  <script src="vikasJan.js?v=10"></script>
+  <script src="vikasJan.js?v=12"></script>
   <script src="vikasJan-features.js?v=1"></script>
 </body>
 </html>
