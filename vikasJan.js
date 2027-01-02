@@ -815,6 +815,20 @@ document.querySelectorAll(".auth-tab").forEach((tab) => {
   tab.addEventListener("click", () => activateAuthTab(tab.dataset.authTab));
 });
 
+// Convert uploaded evidence photo to raw Base64 (without data:*;base64, prefix)
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const base64 = result.includes(",") ? result.split(",")[1] : result;
+      resolve(base64);
+    };
+    reader.onerror = () => reject(new Error("Could not read the uploaded photo."));
+    reader.readAsDataURL(file);
+  });
+}
+
 // Complaint submission (public, automatically linked to signed-in user after migration)
 document
   .getElementById("complaintForm")
@@ -858,50 +872,90 @@ document
 
     gpsStatus.style.color = "";
     submitButton.disabled = true;
-    submitButton.textContent = "Submitting...";
+    submitButton.textContent = "Validating with AI...";
     let complaintSaved = false;
 
     try {
       const categoryValue = document.getElementById("category").value;
       const areaValue = document.getElementById("area").value.trim();
+      const addressValue = document.getElementById("address").value.trim();
+      const descriptionValue = document.getElementById("description").value.trim();
       const locationValue = gpsStatus.dataset.coords || "";
+      const [latStr, lngStr] = locationValue.split(",").map((v) => v.trim());
+      const latitude = Number(latStr);
+      const longitude = Number(lngStr);
 
-      const { data: existingData, error: existingError } =
-        await supabaseClient.rpc("find_existing_complaint", {
-          p_category: categoryValue,
-          p_area: areaValue,
-          p_location: locationValue,
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        throw new Error("Invalid GPS coordinates. Please recapture your location.");
+      }
+
+      // AI Validation & Duplicate Detection via Supabase Edge Function (Gemini 2.0 Flash)
+      const imageBase64 = await fileToBase64(photo);
+      const { data: validation, error: validationError } =
+        await supabaseClient.functions.invoke("validate-complaint", {
+          body: {
+            title: `${categoryValue} - ${areaValue}`,
+            description: descriptionValue,
+            category: categoryValue,
+            latitude,
+            longitude,
+            imageBase64,
+            imageMimeType: photo.type || "image/jpeg",
+          },
         });
 
-      if (!existingError && Array.isArray(existingData) && existingData.length > 0) {
-        const existing = existingData[0];
-        const existingId = escapeHtml(existing.tracking_id);
+      if (validationError) {
+        throw new Error(`AI validation failed: ${validationError.message}`);
+      }
+
+      if (validation && validation.status === "rejected") {
         document.getElementById("submitResult").innerHTML = `
           <div class="ticket" style="border-left: 4px solid var(--red, #dc2626);">
-            <b>यह समस्या पहले से रिपोर्टेड है (Already Reported)</b>
-            <p class="muted" style="margin: 8px 0;">A similar <b>${escapeHtml(existing.category)}</b> issue in <b>${escapeHtml(existing.area)}</b> has already been submitted and is currently <b>${escapeHtml(existing.status)}</b>.</p>
-            <p class="muted" style="margin: 0 0 10px;">Existing Tracking ID: <b>${existingId}</b></p>
-            <div class="actions">
-              <button class="btn secondary" type="button" onclick="copyId('${existingId}')">Copy complaint ID</button>
-              <button class="btn" type="button" onclick="document.getElementById('trackId').value='${existingId}'; showPage('track'); trackComplaint();">Track existing issue</button>
-            </div>
+            <b>Complaint rejected by AI verification</b>
+            <p class="muted" style="margin: 8px 0 0;">${escapeHtml(validation.message || "Please provide a genuine civic issue and a matching photo.")}</p>
           </div>
         `;
-        toast("This issue is already reported.");
+        toast("Complaint rejected by AI validation.");
         return;
       }
+
+      if (validation && validation.status === "merged") {
+        const mergedId = escapeHtml(validation.duplicate_id || "");
+        const countText = validation.report_count
+          ? ` Total reports: <b>${escapeHtml(String(validation.report_count))}</b>.`
+          : "";
+        document.getElementById("submitResult").innerHTML = `
+          <div class="ticket" style="border-left: 4px solid var(--orange, #f29a38);">
+            <b>Duplicate detected — Report merged to boost priority</b>
+            <p class="muted" style="margin: 8px 0;">${escapeHtml(validation.message || "A similar issue is already reported nearby.")}${countText}</p>
+            ${
+              mergedId
+                ? `<p class="muted" style="margin: 0 0 10px;">Existing Tracking ID: <b>${mergedId}</b></p>
+                   <div class="actions">
+                     <button class="btn secondary" type="button" onclick="copyId('${mergedId}')">Copy complaint ID</button>
+                     <button class="btn" type="button" onclick="document.getElementById('trackId').value='${mergedId}'; showPage('track'); trackComplaint();">Track existing issue</button>
+                   </div>`
+                : ""
+            }
+          </div>
+        `;
+        toast("Duplicate merged — priority boosted!");
+        return;
+      }
+
+      submitButton.textContent = "Submitting...";
 
       const photoPath = photo ? await uploadComplaintPhoto(photo) : null;
       const complaint = {
         tracking_id: generateTrackingId(),
         name: document.getElementById("name").value.trim(),
         phone: document.getElementById("phone").value.trim(),
-        category: document.getElementById("category").value,
-        area: document.getElementById("area").value.trim(),
-        address: document.getElementById("address").value.trim(),
-        description: document.getElementById("description").value.trim(),
+        category: categoryValue,
+        area: areaValue,
+        address: addressValue,
+        description: descriptionValue,
         severity: document.getElementById("severity").value,
-        location: gpsStatus.dataset.coords || "",
+        location: locationValue,
         photo_path: photoPath,
       };
 
