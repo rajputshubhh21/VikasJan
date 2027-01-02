@@ -507,7 +507,7 @@ async function renderPublicComplaints() {
                     ? signedPhotoUrls.get(u.photo_path)
                     : null;
                   const photoMarkup = signedUrl
-                    ? `<div style="margin-top: 6px;"><a class="photo-link" href="${escapeHtml(signedUrl)}" target="_blank" rel="noopener noreferrer"><img class="complaint-thumb" src="${escapeHtml(signedUrl)}" alt="Government work update photo" loading="lazy" style="max-width: 180px; border-radius: 6px; display: block; margin-bottom: 4px;" />View update photo</a></div>`
+                    ? `<div style="margin-top: 6px;"><a class="photo-link" href="${escapeHtml(signedUrl)}"><img class="complaint-thumb" src="${escapeHtml(signedUrl)}" alt="Government work update photo" loading="lazy" style="max-width: 180px; border-radius: 6px; display: block; margin-bottom: 4px;" />View update photo</a></div>`
                     : u.photo_path
                       ? ` — <em>photo attached</em>`
                       : "";
@@ -749,6 +749,65 @@ async function handleSignOut() {
 // Navigation buttons
 document.querySelectorAll("nav button[data-page]").forEach((button) => {
   button.addEventListener("click", () => showPage(button.dataset.page));
+});
+
+const mobileMenuButton = document.getElementById("mobileMenuButton");
+const mobileNavClose = document.getElementById("mobileNavClose");
+const mainNavigation = document.getElementById("mainNavigation");
+const navBackdrop = document.getElementById("navBackdrop");
+
+function setMobileNavigation(open) {
+  if (!mainNavigation || !navBackdrop || !mobileMenuButton) return;
+  mainNavigation.classList.toggle("open", open);
+  navBackdrop.classList.toggle("open", open);
+  document.body.classList.toggle("nav-open", open);
+  mobileMenuButton.setAttribute("aria-expanded", String(open));
+  mobileMenuButton.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
+}
+
+mobileMenuButton?.addEventListener("click", () => {
+  setMobileNavigation(!mainNavigation.classList.contains("open"));
+});
+mobileNavClose?.addEventListener("click", () => setMobileNavigation(false));
+navBackdrop?.addEventListener("click", () => setMobileNavigation(false));
+
+document.querySelectorAll("#mainNavigation button[data-page], #navVoiceBtn").forEach((button) => {
+  button.addEventListener("click", () => setMobileNavigation(false));
+});
+
+document.getElementById("navSignOut")?.addEventListener("click", () => setMobileNavigation(false));
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") setMobileNavigation(false);
+});
+
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 900) setMobileNavigation(false);
+});
+
+const photoViewer = document.getElementById("photoViewer");
+const photoViewerImage = document.getElementById("photoViewerImage");
+document.getElementById("publicComplaintsList").addEventListener("click", (event) => {
+  const photoLink = event.target.closest(".photo-link");
+  if (!photoLink) return;
+  event.preventDefault();
+  photoViewerImage.src = photoLink.href;
+  photoViewer.showModal();
+});
+document
+  .getElementById("photoViewerClose")
+  .addEventListener("click", () => photoViewer.close());
+photoViewer.addEventListener("click", (event) => {
+  if (event.target === photoViewer) photoViewer.close();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && photoViewer.open) {
+    event.preventDefault();
+    photoViewer.close();
+  }
+});
+photoViewer.addEventListener("close", () => {
+  photoViewerImage.removeAttribute("src");
 });
 
 // Auth tabs
@@ -1400,4 +1459,280 @@ async function initApp() {
   setInterval(updateStats, 60000);
 }
 
-initApp();
+const loadingScreenStartedAt = performance.now();
+
+function dismissLoadingScreen() {
+  const loadingScreen = document.getElementById("loadingScreen");
+  if (!loadingScreen) return;
+
+  const minimumDisplayTime = 900;
+  const slideDuration = 780;
+  const remainingDisplayTime = Math.max(
+    0,
+    minimumDisplayTime - (performance.now() - loadingScreenStartedAt),
+  );
+  window.setTimeout(() => {
+    const loadingLogo = document.getElementById("loadingLogo");
+    const headerLogo = document.querySelector("header .brand-logo");
+    const shouldAnimate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    loadingScreen.classList.add("is-leaving");
+    loadingScreen.setAttribute("aria-hidden", "true");
+    if (!loadingLogo || !headerLogo || !shouldAnimate || typeof loadingLogo.animate !== "function") {
+      window.setTimeout(() => {
+        loadingScreen.hidden = true;
+      }, 450);
+      return;
+    }
+
+    const sourceRect = loadingLogo.getBoundingClientRect();
+    const targetRect = headerLogo.getBoundingClientRect();
+    const translateX =
+      targetRect.left + targetRect.width / 2 - (sourceRect.left + sourceRect.width / 2);
+    const translateY =
+      targetRect.top + targetRect.height / 2 - (sourceRect.top + sourceRect.height / 2);
+    const scaleX = targetRect.width / sourceRect.width;
+    const scaleY = targetRect.height / sourceRect.height;
+    const slide = loadingLogo.animate(
+      [
+        { transform: "translate3d(0, 0, 0) scale(1, 1)" },
+        {
+          transform: `translate3d(${translateX}px, ${translateY}px, 0) scale(${scaleX}, ${scaleY})`,
+        },
+      ],
+      {
+        duration: slideDuration,
+        easing: "cubic-bezier(0.22, 0.72, 0.14, 1)",
+        fill: "forwards",
+      },
+    );
+    const hideLoadingScreen = () => {
+      slide.removeEventListener("cancel", hideLoadingScreen);
+      slide.cancel();
+      loadingLogo.style.transform = "";
+      loadingScreen.hidden = true;
+    };
+    slide.addEventListener("finish", hideLoadingScreen, { once: true });
+    slide.addEventListener("cancel", hideLoadingScreen, { once: true });
+  }, remainingDisplayTime);
+}
+
+initApp().finally(dismissLoadingScreen);
+
+// Lightweight English/Hindi UI switch. Text nodes keep their original value so
+// the page can switch back without replacing or losing dynamic content.
+const languageTranslations = {
+  "Home": "मुखपृष्ठ",
+  "Report an Issue": "शिकायत दर्ज करें",
+  "All Complaints": "सभी शिकायतें",
+  "Track Complaint": "शिकायत ट्रैक करें",
+  "🎤 Voice": "🎤 आवाज़",
+  "My Account": "मेरा खाता",
+  "Sign out": "साइन आउट",
+  "Citizen Grievance & Resolution Portal": "नागरिक शिकायत एवं समाधान पोर्टल",
+  "VikasJan Citizen Portal": "विकासजन नागरिक पोर्टल",
+  "Citizen Watch · Public Works Reporting": "नागरिक निगरानी · सार्वजनिक कार्य रिपोर्टिंग",
+  "Preparing the citizen portal...": "नागरिक पोर्टल तैयार हो रहा है...",
+  "Your city. Your voice. Our responsibility.": "आपका शहर। आपकी आवाज़। हमारी जिम्मेदारी।",
+  "Report civic issues, share their location and follow progress from submission to resolution — all in one place.":
+    "नागरिक समस्याएँ दर्ज करें, स्थान साझा करें और शिकायत से समाधान तक की स्थिति एक ही जगह देखें।",
+  "🎤 Bilingual Voice": "🎤 द्विभाषी आवाज़",
+  "✨ AI Smart Triage": "✨ एआई स्मार्ट वर्गीकरण",
+  "🔍 On-Device OCR": "🔍 डिवाइस OCR",
+  "🛡️ RLS & Consent": "🛡️ आरएलएस और सहमति",
+  "＋ Report a problem": "＋ समस्या दर्ज करें",
+  "Track a complaint": "शिकायत ट्रैक करें",
+  "🔊 Read summary": "🔊 सारांश सुनें",
+  "Total complaints": "कुल शिकायतें",
+  "Under review": "समीक्षा में",
+  "In progress": "प्रगति में",
+  "Resolved": "सुलझाई गई",
+  "Report a civic issue": "नागरिक समस्या दर्ज करें",
+  "Submit a complaint in a few simple steps.": "कुछ आसान चरणों में शिकायत दर्ज करें।",
+  "Roads & potholes": "सड़कें और गड्ढे",
+  "Damaged roads, potholes and unsafe streets": "क्षतिग्रस्त सड़कें, गड्ढे और असुरक्षित मार्ग",
+  "Water & drainage": "पानी और नालियां",
+  "Water supply, leakage and blocked drains": "पानी की आपूर्ति, रिसाव और जाम नालियां",
+  "Sanitation & waste": "स्वच्छता और कचरा",
+  "Garbage collection and cleanliness": "कचरा संग्रह और सफाई",
+  "Streetlights & public assets": "स्ट्रीटलाइट और सार्वजनिक संपत्ति",
+  "Broken lights and damaged public property": "टूटे लाइट और क्षतिग्रस्त सार्वजनिक संपत्ति",
+  "How VikasJan works": "विकासजन कैसे काम करता है",
+  "A transparent complaint journey.": "एक पारदर्शी शिकायत प्रक्रिया।",
+  "1. Report": "1. दर्ज करें",
+  "Describe the issue and attach evidence.": "समस्या बताएं और साक्ष्य जोड़ें।",
+  "2. Locate": "2. स्थान जोड़ें",
+  "Share the affected location.": "प्रभावित स्थान साझा करें।",
+  "3. Assign": "3. जिम्मेदारी तय करें",
+  "Route it to the responsible team.": "जिम्मेदार टीम को भेजें।",
+  "4. Resolve": "4. समाधान करें",
+  "Follow updates and give feedback.": "अपडेट देखें और प्रतिक्रिया दें।",
+  "Location-based reporting": "स्थान-आधारित शिकायत",
+  "Attach an address or GPS coordinates to help teams find the issue.":
+    "टीम को समस्या खोजने में मदद के लिए पता या जीपीएस निर्देशांक जोड़ें।",
+  "Status updates": "स्थिति अपडेट",
+  "Follow complaint progress using a unique tracking ID.":
+    "विशिष्ट ट्रैकिंग आईडी से शिकायत की स्थिति देखें।",
+  "Transparent administration": "पारदर्शी प्रशासन",
+  "Give officials a central view of issues and resolution trends.":
+    "अधिकारियों को समस्याओं और समाधान की प्रगति का एक केंद्रीकृत दृश्य दें।",
+  "Citizen services / New complaint": "नागरिक सेवाएं / नई शिकायत",
+  "Report a public issue": "सार्वजनिक समस्या दर्ज करें",
+  "Please provide accurate details so the concerned team can understand the issue.":
+    "कृपया सही जानकारी दें ताकि संबंधित टीम समस्या समझ सके।",
+  "Your name *": "आपका नाम *",
+  "Mobile number *": "मोबाइल नंबर *",
+  "Send OTP": "ओटीपी भेजें",
+  "Verify": "सत्यापित करें",
+  "Mobile number must be verified before submitting a complaint.":
+    "शिकायत दर्ज करने से पहले मोबाइल नंबर सत्यापित होना आवश्यक है।",
+  "Issue category *": "समस्या श्रेणी *",
+  "Select category": "श्रेणी चुनें",
+  "Area / locality *": "क्षेत्र / मोहल्ला *",
+  "Issue location / landmark *": "समस्या का स्थान / पहचान चिन्ह *",
+  "Describe the problem *": "समस्या का विवरण दें *",
+  "🎤 Dictate": "🎤 बोलकर लिखें",
+  "Photo / video evidence": "फोटो / वीडियो साक्ष्य",
+  "Choose a photo or short video": "फोटो या छोटा वीडियो चुनें",
+  "Use my location": "मेरा स्थान उपयोग करें",
+  "Location": "स्थान",
+  "Location not captured": "स्थान दर्ज नहीं हुआ",
+  "I consent to submit this complaint, location and uploaded evidence.":
+    "मैं यह शिकायत, स्थान और अपलोड साक्ष्य जमा करने की सहमति देता/देती हूँ।",
+  "Submit complaint": "शिकायत जमा करें",
+  "All complaints": "सभी शिकायतें",
+  "Search by ID, name, category or area": "आईडी, नाम, श्रेणी या क्षेत्र से खोजें",
+  "Search": "खोजें",
+  "Track your complaint": "अपनी शिकायत ट्रैक करें",
+  "Enter your complaint ID": "अपनी शिकायत आईडी दर्ज करें",
+  "Track": "ट्रैक करें",
+  "Submitted": "दर्ज की गई",
+  "Sign in": "साइन इन करें",
+  "Create account": "खाता बनाएं",
+  "Forgot password": "पासवर्ड भूल गए",
+  "Email": "ईमेल",
+  "Password": "पासवर्ड",
+  "Continue": "जारी रखें",
+  "Name": "नाम",
+  "Back": "वापस",
+  "VikasJan Voice Assistant": "विकासजन आवाज़ सहायक",
+  "Ready. Tap Start listening and speak a command or issue.":
+    "तैयार। सुनना शुरू करें दबाएं और कमांड या समस्या बोलें।",
+  "Report pothole": "गड्ढे की शिकायत",
+  "Track complaint": "शिकायत ट्रैक करें",
+  "Read stats": "आंकड़े सुनें",
+  "Security": "सुरक्षा",
+  "English (India)": "अंग्रेज़ी (भारत)",
+  "हिन्दी (Hindi)": "हिन्दी",
+  "Voice replies": "आवाज़ में जवाब",
+  "🎤 Start listening": "🎤 सुनना शुरू करें",
+  "Security & Data Privacy": "सुरक्षा और डेटा गोपनीयता",
+  "Close": "बंद करें",
+  "Government work update photo": "सरकारी कार्य अपडेट फोटो",
+};
+
+const reverseLanguageTranslations = Object.fromEntries(
+  Object.entries(languageTranslations).map(([english, hindi]) => [hindi, english]),
+);
+const originalTextByNode = new WeakMap();
+const originalPlaceholderByElement = new WeakMap();
+let activeLanguage = localStorage.getItem("vikasJan-language") || "en";
+
+function translateTextNode(node) {
+  if (node.nodeType !== Node.TEXT_NODE) return;
+  const text = node.textContent;
+  if (!text || !text.trim()) return;
+  if (!originalTextByNode.has(node)) originalTextByNode.set(node, text);
+  const original = originalTextByNode.get(node);
+  node.textContent = activeLanguage === "hi"
+    ? (languageTranslations[original] || reverseLanguageTranslations[original] || original)
+    : original;
+}
+
+function translateElementAttributes(element) {
+  for (const attribute of ["placeholder", "aria-label", "title"]) {
+    if (!element.hasAttribute(attribute)) continue;
+    const key = `${attribute}:${element.getAttribute(attribute)}`;
+    if (!originalPlaceholderByElement.has(element)) {
+      originalPlaceholderByElement.set(element, new Map());
+    }
+    const originals = originalPlaceholderByElement.get(element);
+    if (!originals.has(attribute)) originals.set(attribute, element.getAttribute(attribute));
+    const original = originals.get(attribute);
+    const translated = languageTranslations[original] || reverseLanguageTranslations[original] || original;
+    element.setAttribute(attribute, activeLanguage === "hi" ? translated : original);
+  }
+
+  if (element.tagName === "OPTION" && element.value === "") {
+    // The category placeholder is translated through its text node.
+  }
+}
+
+function translateLanguageSwitchButton() {
+  const button = document.getElementById("languageToggle");
+  if (!button) return;
+  const isHindi = activeLanguage === "hi";
+  button.setAttribute("aria-checked", String(isHindi));
+  button.querySelector(".language-option-en")?.classList.toggle("active", !isHindi);
+  button.querySelector(".language-option-hi")?.classList.toggle("active", isHindi);
+  button.setAttribute("aria-label", activeLanguage === "hi" ? "हिन्दी सक्रिय है। अंग्रेज़ी में बदलें" : "English active. Switch to Hindi");
+  button.title = activeLanguage === "hi" ? "अंग्रेज़ी में बदलें" : "हिन्दी में बदलें";
+  document.documentElement.lang = activeLanguage === "hi" ? "hi" : "en";
+}
+
+function translatePage(language) {
+  activeLanguage = language === "hi" ? "hi" : "en";
+  localStorage.setItem("vikasJan-language", activeLanguage);
+
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  let node = walker.currentNode;
+  while (node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      translateTextNode(node);
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      translateElementAttributes(node);
+    }
+    node = walker.nextNode();
+  }
+  translateLanguageSwitchButton();
+}
+
+function setLanguage(language) {
+  translatePage(language);
+  if (typeof voiceState === "object" && language === "hi") {
+    const voiceSelect = document.getElementById("voiceLangSelect");
+    if (voiceSelect) voiceSelect.value = "hi-IN";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const toggle = document.getElementById("languageToggle");
+  if (toggle) {
+    toggle.addEventListener("click", () => {
+      setLanguage(activeLanguage === "hi" ? "en" : "hi");
+    });
+  }
+  setLanguage(activeLanguage);
+
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const addedNode of mutation.addedNodes) {
+        if (addedNode.nodeType === Node.TEXT_NODE) {
+          translateTextNode(addedNode);
+        } else if (addedNode.nodeType === Node.ELEMENT_NODE) {
+          const elementWalker = document.createTreeWalker(
+            addedNode,
+            NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+          );
+          let node = elementWalker.currentNode;
+          while (node) {
+            if (node.nodeType === Node.TEXT_NODE) translateTextNode(node);
+            else translateElementAttributes(node);
+            node = elementWalker.nextNode();
+          }
+        }
+      }
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+});
